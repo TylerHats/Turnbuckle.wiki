@@ -72,6 +72,12 @@ On first visit to `https://vpn.example.com`, all non-OOBE `/api/*` endpoints ret
 4. **Admin & Initial Tenant**: Create the initial Global Administrator and first isolated tenant.
 5. **Optional SMTP Test**: Verify outbound email delivery before locking OOBE (`oobe_completed = true`).
 
+![Turnbuckle First-Run OOBE Wizard](https://raw.githubusercontent.com/TylerHats/Turnbuckle/main/docs/screenshots/ui-oobe.png)
+
+Once OOBE completes, administrators manage reverse proxy trust, relay settings, branding, SMTP, signing API, OIDC SSO (see [OIDC SSO & Authentik Guide](OIDC-SSO-and-Authentik)), encrypted backups, and audit logs from **System Admin**:
+
+![Turnbuckle System Admin Console](https://raw.githubusercontent.com/TylerHats/Turnbuckle/main/docs/screenshots/ui-admin.png)
+
 ---
 
 ## 4. Database Selection (SQLite WAL vs. PostgreSQL)

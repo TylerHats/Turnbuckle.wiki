@@ -12,6 +12,16 @@ The public `/download` page serves generic, white-labeled installers containing 
 - Optional **Download Access PIN**
 - Per-tenant device quotas & optional **Admin Device Approval Queue**
 
+The public portal automatically detects the visitor's OS (Windows, macOS, or Linux) and displays step-by-step post-download installation instructions:
+
+| OS Auto-Detection & Download Cards | Guided Install Instructions |
+| :---: | :---: |
+| ![Public Download OS Auto-Detection](https://raw.githubusercontent.com/TylerHats/Turnbuckle/main/docs/screenshots/ui-downloads-detected.png) | ![Public Download Install Steps](https://raw.githubusercontent.com/TylerHats/Turnbuckle/main/docs/screenshots/ui-downloads-steps.png) |
+
+Authenticated users manage their own TOTP 2FA, WebAuthn Passkeys/hardware security keys, WireGuard `.conf`/QR exports, and active sessions in **Self-Service**:
+
+![User Self-Service Portal](https://raw.githubusercontent.com/TylerHats/Turnbuckle/main/docs/screenshots/ui-self-service.png)
+
 ## 2. Pre-Keyed Installers (User-Bound vs. Floating Empty User Slot)
 
 Tenant Admins (**Tenant Console -> Pre-Keyed Installers**) can generate single-use or multi-use enrollment tokens and pre-keyed download links (`/download/t/<token>`):
@@ -48,3 +58,7 @@ turnbuckle-agent update <URL> <SHA256>
 - **Linux**: Pure-Rust D-Bus StatusNotifierItem (`ksni` + `zbus`, compatible with GNOME & KDE Plasma)
 - **Windows**: Native Win32 `Shell_NotifyIconW` & popup menu
 - **macOS**: Menu bar status loop & browser launch
+
+| Windows 11 System Tray | Ubuntu 24.04 GNOME Indicator | macOS Sonoma Menu Bar |
+| :---: | :---: | :---: |
+| ![Windows 11 Tray](https://raw.githubusercontent.com/TylerHats/Turnbuckle/main/docs/screenshots/tray-windows.png) | ![Ubuntu 24.04 Tray](https://raw.githubusercontent.com/TylerHats/Turnbuckle/main/docs/screenshots/tray-ubuntu.png) | ![macOS Sonoma Tray](https://raw.githubusercontent.com/TylerHats/Turnbuckle/main/docs/screenshots/tray-macos.png) |

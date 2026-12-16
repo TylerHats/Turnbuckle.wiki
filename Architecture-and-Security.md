@@ -25,13 +25,17 @@ Master key resolution priority:
 
 ## 3. Authentication: Local, TOTP, Passkeys & Authentik OIDC
 
-- **Local Auth**: Argon2id password hashes, `HttpOnly` + `SameSite=Lax` + `Secure` (under HTTPS) cookie sessions, Origin/Referer CSRF validation on mutations, and sliding-window IP rate limiting.
+![Turnbuckle Sign-In Portal](https://raw.githubusercontent.com/TylerHats/Turnbuckle/main/docs/screenshots/ui-login.png)
+
+- **Local Auth**: Argon2id password hashes, `HttpOnly` + `SameSite=Lax` + `Secure` (under HTTPS) cookie sessions, strict mutation CSRF checks (`Sec-Fetch-Site: cross-site` rejection plus `Origin` / `Referer` validation), and sliding-window IP rate limiting.
 - **TOTP 2FA**: RFC 6238 SHA-1/6-digit/30s TOTP with 10 single-use HMAC-SHA256 recovery codes.
 - **Passkeys & Hardware Security Keys**: Full WebAuthn (`webauthn-rs`) registration and authentication supporting FIDO2 roaming hardware keys (YubiKey/Titan) and platform passkeys.
-- **Authentik & OIDC SSO (`S256` PKCE)**:
-  - Configure in **System Admin -> OIDC / Authentik**.
+- **Authentik & OIDC SSO (`S256` PKCE + Nonce)**:
+  - Full step-by-step setup: [**OIDC SSO & Authentik Guide**](OIDC-SSO-and-Authentik).
+  - Encrypted `client_secret` never leaves the vault (`GET /api/admin/oidc` exposes only `client_secret_configured: bool`).
   - Set Redirect URI in Authentik to `https://vpn.example.com/api/auth/oidc/callback`.
-  - Turnbuckle queries the OIDC `userinfo` endpoint, enforces `email_verified: true` when enabled, reads `group_claim` (default `groups`), grants Global Admin if `admin_group` matches, and assigns tenant memberships via `tenant_group_map` (e.g. `{"acme-admins": {"tenant_slug": "acme", "role_id": "role-tenant-admin"}}`).
+  - Turnbuckle queries the OIDC `userinfo` endpoint, enforces `email_verified: true` when enabled, reads `group_claim` (default `groups`), grants Global Admin if `admin_group` matches, and assigns tenant memberships via `tenant_group_map` (e.g. `{"Beta Users": "beta"}`).
+  - Preserves `?code=` (`device_user_code`) across SSO redirects for `/device-auth` tray approvals and safely surfaces IdP errors (`?oidc_error=...`).
 - **Self-Service Password Reset**: Toggleable per tenant (`self_service_password_reset`), backed by System SMTP and single-use 30-minute SHA-256-hashed tokens.
 
 ---

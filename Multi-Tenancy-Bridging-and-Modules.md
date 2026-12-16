@@ -2,7 +2,9 @@
 
 ## 1. Strict Tenant Isolation
 
-Each tenant receives a dedicated overlay subnet (auto-allocated `/16` from `100.64.0.0/10`, starting at `100.64.0.0/16`, `100.65.0.0/16`, etc., or custom CIDR). Both the Peer-Map compiler (`services/peermap.rs`) and the WSS Relay Hub (`RelayAuthOracle`) strictly block cross-tenant visibility and packet forwarding by default.
+Each tenant receives a dedicated overlay subnet (auto-allocated `/16` from `100.64.0.0/10`, starting at `100.64.0.0/16`, `100.65.0.0/16`, etc., or custom CIDR). Both the Peer-Map compiler (`services/peermap.rs`) and the WSS Relay Hub (`RelayAuthOracle`) strictly block cross-tenant visibility and packet forwarding by default. OIDC group mappings (`{"Beta Users":"beta"}`) automatically assign SSO users strictly to their permitted tenants.
+
+![Turnbuckle Tenant Console](https://raw.githubusercontent.com/TylerHats/Turnbuckle/main/docs/screenshots/ui-tenant.png)
 
 ## 2. Tray Tenant Switcher (MSP & Multi-Tenant Users)
 
