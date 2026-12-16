@@ -55,9 +55,9 @@ turnbuckle-agent update <URL> <SHA256>
 ## 5. Cross-OS White-Labeled Tray (`turnbuckle-tray`)
 
 `turnbuckle-tray` communicates with `turnbuckle-agent` over an authenticated local loopback IPC channel (`127.0.0.1` + `0600` `ipc.json` token) and mirrors server white-label edits (product name, Light/Dark monochrome tray icons, OS-following Light/Dark theme + Admin override) on:
-- **Linux**: Pure-Rust D-Bus StatusNotifierItem (`ksni` + `zbus`, compatible with GNOME & KDE Plasma)
+- **Linux**: Pure-Rust D-Bus StatusNotifierItem (`ksni` + `zbus`, compatible with GNOME & KDE Plasma; zero GTK/GLib dependency)
 - **Windows**: Native Win32 `Shell_NotifyIconW` & popup menu
-- **macOS**: Menu bar status loop & browser launch
+- **macOS**: Direct AppKit (`NSStatusBar` / `NSMenu` via `objc2-app-kit`) menu bar status item; installed via clean `.command` wrapper fetching + SHA-256-verifying the untouched `.pkg` (`GET /api/public/download/raw-pkg/macos/universal`) and writing `/etc/turnbuckle/bootstrap.json`
 
 | Windows 11 System Tray | Ubuntu 24.04 GNOME Indicator | macOS Sonoma Menu Bar |
 | :---: | :---: | :---: |

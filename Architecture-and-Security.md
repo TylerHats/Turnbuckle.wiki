@@ -27,21 +27,22 @@ Master key resolution priority:
 
 ![Turnbuckle Sign-In Portal](https://raw.githubusercontent.com/TylerHats/Turnbuckle/main/docs/screenshots/ui-login.png)
 
-- **Local Auth**: Argon2id password hashes, `HttpOnly` + `SameSite=Lax` + `Secure` (under HTTPS) cookie sessions, strict mutation CSRF checks (`Sec-Fetch-Site: cross-site` rejection plus `Origin` / `Referer` validation), and sliding-window IP rate limiting.
-- **TOTP 2FA**: RFC 6238 SHA-1/6-digit/30s TOTP with 10 single-use HMAC-SHA256 recovery codes.
-- **Passkeys & Hardware Security Keys**: Full WebAuthn (`webauthn-rs`) registration and authentication supporting FIDO2 roaming hardware keys (YubiKey/Titan) and platform passkeys.
-- **Authentik & OIDC SSO (`S256` PKCE + Nonce)**:
-  - Full step-by-step setup: [**OIDC SSO & Authentik Guide**](OIDC-SSO-and-Authentik).
+- **Local Auth**: Argon2id password hashes (with timing equalization across unknown/SSO accounts), `HttpOnly` + `SameSite=Lax` + `Secure` (under HTTPS) cookie sessions, strict mutation CSRF checks (`Sec-Fetch-Site: cross-site` rejection plus required matching `Origin`), HSTS/COOP/Permissions-Policy headers, and sliding-window IP rate limiting.
+- **TOTP 2FA & Step-Up MFA**: RFC 6238 SHA-1/6-digit/30s TOTP with 10 single-use HMAC-SHA256 recovery codes; pending re-enrollment secrets stay in memory until confirmed so abandoning enrollment never disables MFA. Optional **Admin Step-Up MFA** (`POST /api/auth/step-up`) enforces fresh TOTP verification before high-risk System Admin mutations.
+- **Passkeys & Hardware Security Keys**: Full WebAuthn (`webauthn-rs`) registration and authentication supporting FIDO2 roaming hardware keys and platform passkeys, with `sign_count` rollback clone detection (`passkey_clone_suspected`).
+- **Authentik & OIDC SSO (`S256` PKCE + Nonce via native `jsonwebtoken`/`ring`)**:
+  - Full step-by-step setup: [**OIDC SSO & Authentik Guide**](OIDC-SSO-and-Authentik) (includes RFC 7644 **SCIM 2.0** provisioning/de-provisioning at `/scim/v2/*`).
   - Encrypted `client_secret` never leaves the vault (`GET /api/admin/oidc` exposes only `client_secret_configured: bool`).
   - Set Redirect URI in Authentik to `https://vpn.example.com/api/auth/oidc/callback`.
-  - Turnbuckle queries the OIDC `userinfo` endpoint, enforces `email_verified: true` when enabled, reads `group_claim` (default `groups`), grants Global Admin if `admin_group` matches, and assigns tenant memberships via `tenant_group_map` (e.g. `{"Beta Users": "beta"}`).
-  - Preserves `?code=` (`device_user_code`) across SSO redirects for `/device-auth` tray approvals and safely surfaces IdP errors (`?oidc_error=...`).
-- **Self-Service Password Reset**: Toggleable per tenant (`self_service_password_reset`), backed by System SMTP and single-use 30-minute SHA-256-hashed tokens.
+  - Turnbuckle verifies the asymmetric JWKS signature (rejecting symmetric algorithms), queries `userinfo`, enforces `email_verified: true` when enabled, reads `group_claim` (default `groups`), performs two-way sync of `admin_group` and `tenant_group_map` (including de-provisioning removed tenants and revoking VPN sessions), preserves `?code=` across `/device-auth` redirects, and surfaces IdP errors (`?oidc_error=...`).
+- **Self-Service Password Reset**: Toggleable per tenant (`self_service_password_reset`), backed by System SMTP, single-use 30-minute SHA-256-hashed tokens, automatic revocation of all existing web sessions, and `/reset-password?token=...` UI form.
 
 ---
 
-## 4. RBAC & Tamper-Evident Hash-Chained Audit Log
+## 4. RBAC, Endpoint Key Rotation & Tamper-Evident Audit Log
 
-Turnbuckle enforces 35 granular permissions across built-in roles (**Global Admin**, **Tenant Admin**, **Standard User**) and custom per-tenant roles.
+Turnbuckle enforces 35 granular permissions across built-in roles (**Global Admin**, **Tenant Admin**, **Standard User**) and custom per-tenant roles. Tenant role editors are blocked from adding system-scoped permissions (`Permission::is_system()`), modifying built-in or cross-tenant roles, or assigning `role-global-admin`.
+
+Tenants can configure scheduled **WireGuard Key Rotation** (`wg_key_rotation_days`, pushing `RotateKeyRequired` to connected agents for live `POST /api/agent/rotate-key` re-keying) and automatic **Floating Unassigned Device Expiry** (`floating_device_expiry_hours`).
 
 Every security-relevant action is appended to `audit_logs` with an HMAC-SHA256 chain (`prev_hash` -> `entry_hash` prefixed `v2:`). System Admins can verify chain integrity at any time via **System Admin -> Audit Chain & SIEM** (`GET /api/admin/audit`) and stream alerts to external SIEM webhooks (`json`, `cef`, `slack`, `teams`, `discord`) or SMTP recipients.

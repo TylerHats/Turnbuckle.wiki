@@ -74,3 +74,11 @@ When `turnbuckle-agent` or `turnbuckle-tray` initiates endpoint authentication (
 3. After signing in through Authentik, Turnbuckle redirects straight back to `/device-auth?code=C4BC-D031` with the device verification code and permitted tenant workspace pre-populated:
    ![Device Auth Approval after Authentik SSO](https://raw.githubusercontent.com/TylerHats/Turnbuckle/main/docs/screenshots/sso-device-auth.png)
 4. Clicking **Approve Device** enforces the tenant's `require_oidc` / `require_mfa` policies, binds floating unassigned devices (`floating_unassigned` -> `active`), starts the WireGuard VPN session, and pushes updated PeerMaps over `/ws/agent`.
+
+---
+
+## 5. Two-Way Group De-Provisioning & SCIM 2.0 (`/scim/v2`)
+
+- **OIDC Two-Way Sync**: On each OIDC login, if a user is removed from `Global Admin Group` or mapped tenant groups in `Tenant Group Map`, Turnbuckle removes their access to those managed tenants, revokes active VPN sessions there, and pushes updated empty PeerMaps to affected endpoints.
+- **SCIM 2.0 Bearer Endpoints**: Create Bearer tokens under **System Admin -> Single Sign-On (OIDC) -> SCIM 2.0** and point Authentik, Okta, or Entra ID SCIM provisioning at `https://vpn.example.com/scim/v2` (`/ServiceProviderConfig`, `/Users`, `/Users/:id`, `/Groups`). Setting `active: false` (`PATCH`) or `DELETE` immediately disables the user, revokes all web & VPN sessions, pauses devices (`paused_reauth`), and logs a hash-chained audit event.
+
