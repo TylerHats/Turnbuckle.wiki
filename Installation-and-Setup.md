@@ -64,9 +64,9 @@ vpn.example.com {
 
 ## 3. Step-by-Step OOBE Setup & Self-Tests
 
-On first visit to `https://vpn.example.com`, all non-OOBE `/api/*` endpoints return HTTP `428 Precondition Required` until setup finishes:
+On first visit to `https://vpn.example.com`, all non-OOBE `/api/*` endpoints return HTTP `428 Precondition Required` until setup finishes. Bare-metal binds to `127.0.0.1` by default, and first-boot OOBE endpoints require the bootstrap setup token (`X-Oobe-Token`) auto-generated into `<DATA_DIR>/.oobe-bootstrap-token` and printed in startup logs (or set explicitly via `TURNBUCKLE_OOBE_TOKEN`).
 
-1. **Brand**: Set platform name and primary/accent/secondary hex colors.
+1. **Brand**: Set platform name and primary/accent/secondary hex colors (plus optional Setup Token).
 2. **Reverse Proxy Self-Test**: Enter your Public URL and trusted proxy CIDRs, then run `POST /api/oobe/test-proxy` to verify `X-Forwarded-*` trust, `Host` alignment, and protocol detection.
 3. **STUN/STUNS/TURN/TURNS & WSS Relay Self-Test**: Customize UDP/TCP/TLS relay ports (or disable the built-in module server-wide to point at external Coturn) and run `POST /api/oobe/test-relay` to verify live UDP/TCP STUN binding, TLS STUNS/TURNS socket acceptance, and `/ws/relay` readiness.
 4. **Admin & Initial Tenant**: Create the initial Global Administrator and first isolated tenant.
@@ -86,4 +86,15 @@ By default, Turnbuckle uses **SQLite in WAL mode** (`sqlite://<DATA_DIR>/turnbuc
 
 ```bash
 DATABASE_URL=postgres://turnbuckle:strongpass@127.0.0.1:5432/turnbuckle
+```
+
+For Multi-Node High Availability (HA) control-plane deployments, enable distributed WebSocket event fanout across server instances:
+
+```bash
+# Option 1: PostgreSQL LISTEN/NOTIFY (zero external dependencies beyond Postgres)
+TURNBUCKLE_HA_MODE=postgres
+
+# Option 2: Redis Pub/Sub
+TURNBUCKLE_HA_MODE=redis
+TURNBUCKLE_REDIS_URL=redis://127.0.0.1:6379/0
 ```

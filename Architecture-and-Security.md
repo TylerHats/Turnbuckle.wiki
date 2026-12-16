@@ -18,7 +18,7 @@ All sensitive settings (SMTP password, Signing API key, OIDC client secrets, Tur
 
 Master key resolution priority:
 1. `TURNBUCKLE_MASTER_KEY_FILE`
-2. `TURNBUCKLE_MASTER_KEY`
+2. `TURNBUCKLE_MASTER_KEY` (32-byte hex/base64 keys are used directly; human passphrases are automatically stretched with **Argon2id** `64 MiB` memory cost, `3` iterations, salt `tb-vault-kdf-v2!`)
 3. Auto-generated 32-byte `<DATA_DIR>/.vault-key.json` (`0600` permissions)
 
 ---
@@ -28,7 +28,8 @@ Master key resolution priority:
 ![Turnbuckle Sign-In Portal](https://raw.githubusercontent.com/TylerHats/Turnbuckle/main/docs/screenshots/ui-login.png)
 
 - **Local Auth**: Argon2id password hashes (with timing equalization across unknown/SSO accounts), `HttpOnly` + `SameSite=Lax` + `Secure` (under HTTPS) cookie sessions, strict mutation CSRF checks (`Sec-Fetch-Site: cross-site` rejection plus required matching `Origin`), HSTS/COOP/Permissions-Policy headers, and sliding-window IP rate limiting.
-- **TOTP 2FA & Step-Up MFA**: RFC 6238 SHA-1/6-digit/30s TOTP with 10 single-use HMAC-SHA256 recovery codes; pending re-enrollment secrets stay in memory until confirmed so abandoning enrollment never disables MFA. Optional **Admin Step-Up MFA** (`POST /api/auth/step-up`) enforces fresh TOTP verification before high-risk System Admin mutations.
+- **TOTP 2FA & Step-Up MFA**: RFC 6238 SHA-1/6-digit/30s TOTP with 10 single-use HMAC-SHA256 recovery codes; pending re-enrollment secrets stay in memory until confirmed so abandoning enrollment never disables MFA. Optional **Admin Step-Up MFA** (`POST /api/auth/step-up` — automatically prompted via modal in System Admin when enabled) enforces fresh TOTP verification before high-risk System Admin mutations.
+- **Static Peer Zero-Trust Enforcement & Posture Checks**: When a tenant enables `zero_trust_acls`, generated static WireGuard `.conf` peers are filtered through the exact same ACL evaluator rather than bypassing zero-trust policy. Device posture enforces `min_windows_build`, `min_macos_version`, `min_linux_kernel`, and `min_agent_version`, plus disk encryption, firewall, domain/MDM join, and required processes.
 - **Passkeys & Hardware Security Keys**: Full WebAuthn (`webauthn-rs`) registration and authentication supporting FIDO2 roaming hardware keys and platform passkeys, with `sign_count` rollback clone detection (`passkey_clone_suspected`).
 - **Authentik & OIDC SSO (`S256` PKCE + Nonce via native `jsonwebtoken`/`ring`)**:
   - Full step-by-step setup: [**OIDC SSO & Authentik Guide**](OIDC-SSO-and-Authentik) (includes RFC 7644 **SCIM 2.0** provisioning/de-provisioning at `/scim/v2/*`).

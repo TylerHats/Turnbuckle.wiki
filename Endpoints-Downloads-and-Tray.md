@@ -28,6 +28,7 @@ Tenant Admins (**Tenant Console -> Pre-Keyed Installers**) can generate single-u
 
 - **User-Bound Token**: Ties enrolled endpoints to a specific user (ideal for headless servers, Escape Endpoints, or Exit Nodes).
 - **Floating Empty User Slot (`bound_user_id = null`)**: Allows endpoints (e.g., lab PCs or imaged laptops) to enroll and connect to `/ws/agent` to sync branding, custom relay ports, and OTA updates immediately — while holding **zero** VPN peers or network access (`state = floating_unassigned`) until a user signs in via browser auth or an admin assigns the device.
+- **Self-Service Adoption Token (`POST /api/self/adoption-token`)**: Legacy tokenless enrollment is **disabled by default** (`allow_tokenless_enrollment = false`); signed-in users can generate short-lived adoption tokens in Self-Service for `turnbuckle-agent enroll --adoption-token <token>`.
 
 ## 3. Session Re-Authentication Policies (Rolling Window vs. Fixed vs. Always-On)
 
@@ -52,12 +53,12 @@ turnbuckle-agent diagnostics
 turnbuckle-agent update <URL> <SHA256>
 ```
 
-## 5. Cross-OS White-Labeled Tray (`turnbuckle-tray`)
+## 5. Cross-OS White-Labeled Tray (`turnbuckle-tray`) & Enterprise Packaging
 
-`turnbuckle-tray` communicates with `turnbuckle-agent` over an authenticated local loopback IPC channel (`127.0.0.1` + `0600` `ipc.json` token) and mirrors server white-label edits (product name, Light/Dark monochrome tray icons, OS-following Light/Dark theme + Admin override) on:
-- **Linux**: Pure-Rust D-Bus StatusNotifierItem (`ksni` + `zbus`, compatible with GNOME & KDE Plasma; zero GTK/GLib dependency)
-- **Windows**: Native Win32 `Shell_NotifyIconW` & popup menu
-- **macOS**: Direct AppKit (`NSStatusBar` / `NSMenu` via `objc2-app-kit`) menu bar status item; installed via clean `.command` wrapper fetching + SHA-256-verifying the untouched `.pkg` (`GET /api/public/download/raw-pkg/macos/universal`) and writing `/etc/turnbuckle/bootstrap.json`
+`turnbuckle-tray` communicates with `turnbuckle-agent` over an authenticated local loopback IPC channel (`127.0.0.1` + `0600` `ipc.json` token), surfaces live WireGuard telemetry (`transport_mode`, Rx/Tx bytes, handshake age, RTT), delivers native OS notifications on session/re-auth events, and renders dynamic per-user `tray_design` menus (header templates, custom links, conditional tenant switcher & admin link) alongside monochrome Light/Dark icons on:
+- **Linux**: Pure-Rust D-Bus StatusNotifierItem (`ksni` + `zbus`, compatible with GNOME & KDE Plasma; zero GTK/GLib dependency) + `notify-send`, packaged via `packaging/linux/build-deb.sh` and `packaging/linux/build-rpm.sh`.
+- **Windows**: Native Win32 `Shell_NotifyIconW` & `NIF_INFO` balloon notifications, packaged via WiX MSI (`packaging/windows/turnbuckle.wxs`) or Inno Setup EXE (`packaging/windows/turnbuckle.iss`).
+- **macOS**: Direct AppKit (`NSStatusBar` / `NSMenu` via `objc2-app-kit`) menu bar status item with 3-second dynamic `NSTimer` refresh & `osascript` notifications; installed via Universal `.pkg` (`LaunchDaemons/io.turnbuckle.agent.plist` + `LaunchAgents/io.turnbuckle.tray.plist`) with optional Apple codesign & notarization in `.github/workflows/macos-agent.yml`.
 
 | Windows 11 System Tray | Ubuntu 24.04 GNOME Indicator | macOS Sonoma Menu Bar |
 | :---: | :---: | :---: |
